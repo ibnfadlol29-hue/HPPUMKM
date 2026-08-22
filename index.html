@@ -1,1 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator HPP UMKM</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for in-browser JSX compilation -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+
+        // --- ICONS (SVG Icons) ---
+        const IconCalculator = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16.01" y1="10" y2="10"/><line x1="12" x2="12.01" y1="10" y2="10"/><line x1="8" x2="8.01" y1="10" y2="10"/><line x1="16" x2="16.01" y1="14" y2="14"/><line x1="12" x2="12.01" y1="14" y2="14"/><line x1="8" x2="8.01" y1="14" y2="14"/><line x1="16" x2="16.01" y1="18" y2="18"/><line x1="12" x2="12.01" y1="18" y2="18"/><line x1="8" x2="8.01" y1="18" y2="18"/></svg>;
+        const IconHistory = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>;
+        const IconCompare = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>;
+        const IconBook = () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+        const IconTrash = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>;
+        const IconPlus = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>;
+        const IconSave = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>;
+        const IconPrint = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>;
+        const IconRefresh = () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>;
+        const IconWarning = () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>;
+
+        const formatRp = (number) => {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(number || 0);
+        };
+
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        // --- UNIT CONVERSION LOGIC ---
+        const unitCategories = {
+            weight: ['kg', 'g', 'ons'],
+            volume: ['l', 'ml'],
+            quantity: ['pcs', 'lusin', 'kodi', 'box', 'ikat', 'lembar']
+        };
+
+        const unitMultipliers = {
+            kg: 1000, g: 1, ons: 100,
+            l: 1000, ml: 1,
+            pcs: 1, lusin: 12, kodi: 20, box: 1, ikat: 1, lembar: 1 
+        };
+
+        const calculateMaterialCost = (price, buyQty, buyUnit, useQty, useUnit) => {
+            const p = parseFloat(price) || 0;
+            const bq = parseFloat(buyQty) || 1;
+            const uq = parseFloat(useQty) || 0;
+
+            if (buyUnit === useUnit) return (p / bq) * uq;
+
+            let categoryMatch = false;
+            for (const category of Object.values(unitCategories)) {
+                if (category.includes(buyUnit) && category.includes(useUnit)) {
+                    categoryMatch = true;
+                    break;
+                }
+            }
+
+            if (categoryMatch) {
+                const buyQtyInBase = bq * (unitMultipliers[buyUnit] || 1);
+                const useQtyInBase = uq * (unitMultipliers[useUnit] || 1);
+                const pricePerBaseUnit = p / buyQtyInBase;
+                return pricePerBaseUnit * useQtyInBase;
+            }
+
+            return (p / bq) * uq; 
+        };
+
+        function App() {
+            const [activeTab, setActiveTab] = useState('kalkulator');
+            const [savedHistory, setSavedHistory] = useState([]);
+
+            // Modal State Custom (Pengganti alert/confirm)
+            const [modalConfig, setModalConfig] = useState({
+                isOpen: false,
+                message: '',
+                isConfirm: false,
+                onConfirm: null
+            });
+
+            const showAlert = (message) => {
+                setModalConfig({ isOpen: true, message, isConfirm: false, onConfirm: null });
+            };
+
+            const showConfirm = (message, onConfirmCallback) => {
+                setModalConfig({ isOpen: true, message, isConfirm: true, onConfirm: onConfirmCallback });
+            };
+
+            const closeModal = () => {
+                setModalConfig({ ...modalConfig, isOpen: false });
+            };
+
+            useEffect(() => {
+                const history = localStorage.getItem('hpp_history');
+                if (history) {
+                    try {
+                        setSavedHistory(JSON.parse(history));
+                    } catch (e) {
+                        console.error("Failed to parse history");
+                    }
+                }
+            }, []);
+
+            const saveToHistory = (data) => {
+                const newData = { ...data, id: generateId(), savedAt: new Date().toISOString() };
+                const updatedHistory = [newData, ...savedHistory];
+                setSavedHistory(updatedHistory);
+                localStorage.setItem('hpp_history', JSON.stringify(updatedHistory));
+                showAlert('Data berhasil disimpan ke riwayat!');
+            };
+
+            const deleteHistoryItem = (id) => {
+                showConfirm('Yakin ingin menghapus data ini?', () => {
+                    const updated = savedHistory.filter(item => item.id !== id);
+                    setSavedHistory(updated);
+                    localStorage.setItem('hpp_history', JSON.stringify(updated));
+                });
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-50 text-gray-800 font-sans flex flex-col">
+                    {/* STYLES FOR PRINTING */}
+                    <style dangerouslySetInnerHTML={{__html: `
+                        @media print {
+                            .no-print { display: none !important; }
+                            .print-only { display: block !important; }
+                            body { background: white; }
+                            .shadow, .shadow-md, .shadow-lg { box-shadow: none !important; border: 1px solid #e5e7eb; }
+                            .container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+                            input, select { border: none !important; background: transparent !important; appearance: none; -moz-appearance: none; -webkit-appearance: none; }
+                        }
+                    `}} />
+
+                    {/* CUSTOM MODAL OVERLAY */}
+                    {modalConfig.isOpen && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black bg-opacity-50 px-4 no-print transition-opacity">
+                            <div className="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full animate-fade-in-up">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <IconWarning />
+                                    <h3 className="text-lg font-bold text-gray-800">Perhatian</h3>
+                                </div>
+                                <p className="text-gray-600 mb-6">{modalConfig.message}</p>
+                                <div className="flex justify-end gap-3">
+                                    {modalConfig.isConfirm && (
+                                        <button onClick={closeModal} className="px-4 py-2 rounded-lg font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 transition">
+                                            Batal
+                                        </button>
+                                    )}
+                                    <button onClick={() => {
+                                            if (modalConfig.isConfirm && modalConfig.onConfirm) {
+                                                modalConfig.onConfirm();
+                                            }
+                                            closeModal();
+                                        }} 
+                                        className="px-4 py-2 rounded-lg font-medium text-white bg-blue-600 hover:bg-blue-700 transition">
+                                        {modalConfig.isConfirm ? 'Ya, Lanjutkan' : 'Mengerti'}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* HEADER */}
+                    <header className="bg-blue-600 text-white shadow-md no-print sticky top-0 z-50">
+                        <div className="container mx-auto px-4">
+                            <div className="flex flex-col md:flex-row justify-between items-center py-4">
+                                <div className="flex items-center space-x-2 mb-4 md:mb-0">
+                                    <IconCalculator />
+                                    <h1 className="text-2xl font-bold tracking-tight">Kalkulator HPP UMKM</h1>
+                                </div>
+                                
+                                {/* NAVIGATION */}
+                                <nav className="flex space-x-1 bg-blue-700/50 p-1 rounded-lg overflow-x-auto w-full md:w-auto">
+                                    <button onClick={() => setActiveTab('kalkulator')} className={`flex-shrink-0 flex items-center space-x-1 px-3 md:px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'kalkulator' ? 'bg-white text-blue-600 shadow' : 'text-white hover:bg-blue-500'}`}>
+                                        <IconCalculator /> <span className="hidden sm:inline">Kalkulator</span>
+                                    </button>
+                                    <button onClick={() => setActiveTab('riwayat')} className={`flex-shrink-0 flex items-center space-x-1 px-3 md:px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'riwayat' ? 'bg-white text-blue-600 shadow' : 'text-white hover:bg-blue-500'}`}>
+                                        <IconHistory /> <span className="hidden sm:inline">Riwayat</span>
+                                    </button>
+                                    <button onClick={() => setActiveTab('bandingkan')} className={`flex-shrink-0 flex items-center space-x-1 px-3 md:px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'bandingkan' ? 'bg-white text-blue-600 shadow' : 'text-white hover:bg-blue-500'}`}>
+                                        <IconCompare /> <span className="hidden sm:inline">Bandingkan</span>
+                                    </button>
+                                    <button onClick={() => setActiveTab('panduan')} className={`flex-shrink-0 flex items-center space-x-1 px-3 md:px-4 py-2 rounded-md text-sm font-medium transition-colors ${activeTab === 'panduan' ? 'bg-white text-blue-600 shadow' : 'text-white hover:bg-blue-500'}`}>
+                                        <IconBook /> <span className="hidden sm:inline">Panduan</span>
+                                    </button>
+                                </nav>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* MAIN CONTENT */}
+                    <main className="container mx-auto px-4 py-8 flex-grow">
+                        {activeTab === 'kalkulator' && <CalculatorView onSave={saveToHistory} showAlert={showAlert} showConfirm={showConfirm} />}
+                        {activeTab === 'riwayat' && <HistoryView history={savedHistory} onDelete={deleteHistoryItem} />}
+                        {activeTab === 'bandingkan' && <CompareView history={savedHistory} />}
+                        {activeTab === 'panduan' && <GuideView />}
+                    </main>
+
+                    {/* FOOTER */}
+                    <footer className="bg-gray-800 text-gray-400 py-6 text-center text-sm no-print mt-auto">
+                        <p>&copy; {new Date().getFullYear()} Kalkulator HPP UMKM - Dibuat untuk membantu pengusaha lokal.</p>
+                    </footer>
+                </div>
+            );
+        }
+
+        function CalculatorView({ onSave, showAlert, showConfirm }) {
+            const [productName, setProductName] = useState('');
+            const [productionYield, setProductionYield] = useState(1);
+            const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+
+            const [materials, setMaterials] = useState([{ id: generateId(), name: '', price: '', buyQty: 1, buyUnit: 'kg', useQty: '', useUnit: 'g' }]);
+            const [laborCosts, setLaborCosts] = useState([{ id: generateId(), name: 'Tenaga Produksi', type: 'variable', cost: '' }]);
+            const [operationalCosts, setOperationalCosts] = useState([
+                { id: generateId(), name: 'Listrik/Gas', type: 'variable', cost: '' },
+                { id: generateId(), name: 'Sewa Tempat (Alokasi)', type: 'fixed', cost: '' }
+            ]);
+            const [packagingCosts, setPackagingCosts] = useState([{ id: generateId(), name: 'Kemasan Utama', cost: '' }]);
+            const [marginPercentage, setMarginPercentage] = useState(30);
+
+            const allUnits = [...unitCategories.weight, ...unitCategories.volume, ...unitCategories.quantity];
+
+            const results = useMemo(() => {
+                let totalMaterial = 0;
+                materials.filter(m => m.name && m.price && m.useQty).forEach(m => {
+                    totalMaterial += calculateMaterialCost(m.price, m.buyQty, m.buyUnit, m.useQty, m.useUnit);
+                });
+
+                let totalLabor = 0, fixedLabor = 0, variableLabor = 0;
+                laborCosts.forEach(l => {
+                    const cost = parseFloat(l.cost) || 0;
+                    totalLabor += cost;
+                    if(l.type === 'fixed') fixedLabor += cost; else variableLabor += cost;
+                });
+
+                let totalOp = 0, fixedOp = 0, variableOp = 0;
+                operationalCosts.forEach(o => {
+                    const cost = parseFloat(o.cost) || 0;
+                    totalOp += cost;
+                    if(o.type === 'fixed') fixedOp += cost; else variableOp += cost;
+                });
+
+                let totalPackaging = 0;
+                packagingCosts.forEach(p => { totalPackaging += (parseFloat(p.cost) || 0); });
+
+                const totalCost = totalMaterial + totalLabor + totalOp + totalPackaging;
+                const totalFixedCost = fixedLabor + fixedOp;
+                const totalVariableCost = totalMaterial + variableLabor + variableOp + totalPackaging;
+                
+                const yieldAmt = parseFloat(productionYield) || 1;
+                const hppPerUnit = totalCost / yieldAmt;
+                const variableCostPerUnit = totalVariableCost / yieldAmt;
+                
+                const targetMarginAmount = hppPerUnit * ((parseFloat(marginPercentage)||0) / 100);
+                const recommendedPrice = hppPerUnit + targetMarginAmount;
+
+                let bepUnits = 0;
+                if (recommendedPrice > variableCostPerUnit && totalFixedCost > 0) {
+                    bepUnits = totalFixedCost / (recommendedPrice - variableCostPerUnit);
+                }
+
+                return {
+                    totalMaterial, totalLabor, totalOp, totalPackaging, totalCost,
+                    hppPerUnit, recommendedPrice, bepUnits: Math.ceil(bepUnits),
+                    targetMarginAmount, totalFixedCost, totalVariableCost
+                };
+            }, [materials, laborCosts, operationalCosts, packagingCosts, productionYield, marginPercentage]);
+
+            const handleReset = () => {
+                showConfirm('Reset semua formulir? Data yang belum disimpan akan hilang.', () => {
+                    setProductName('');
+                    setProductionYield(1);
+                    setMaterials([{ id: generateId(), name: '', price: '', buyQty: 1, buyUnit: 'kg', useQty: '', useUnit: 'g' }]);
+                    setLaborCosts([{ id: generateId(), name: '', type: 'variable', cost: '' }]);
+                    setOperationalCosts([{ id: generateId(), name: '', type: 'variable', cost: '' }]);
+                    setPackagingCosts([{ id: generateId(), name: '', cost: '' }]);
+                    setMarginPercentage(30);
+                });
+            };
+
+            const handleSave = () => {
+                if (!productName) {
+                    showAlert('Mohon isi Nama Produk terlebih dahulu.');
+                    return;
+                }
+                onSave({
+                    productName, productionYield, date,
+                    materials, laborCosts, operationalCosts, packagingCosts, marginPercentage,
+                    results
+                });
+            };
+
+            const updateItem = (setter, items, index, field, value) => {
+                const newItems = [...items];
+                newItems[index][field] = value;
+                setter(newItems);
+            };
+
+            const addItem = (setter, defaultItem) => setter(prev => [...prev, { ...defaultItem, id: generateId() }]);
+            const removeItem = (setter, items, id) => setter(items.filter(item => item.id !== id));
+
+            return (
+                <div className="flex flex-col lg:flex-row gap-6">
+                    {/* INPUT SECTION */}
+                    <div className="w-full lg:w-2/3 space-y-6">
+                        
+                        {/* 1. INFO PRODUK */}
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                            <h2 className="text-lg font-bold text-gray-800 mb-4 border-b pb-2">1. Informasi Produk</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div className="md:col-span-2">
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Nama Produk / Varian</label>
+                                    <input type="text" value={productName} onChange={e => setProductName(e.target.value)} placeholder="Contoh: Kripik Pisang Coklat" className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition" />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
+                                    <input type="date" value={date} onChange={e => setDate(e.target.value)} className="w-full p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+                                </div>
+                                <div className="md:col-span-3 bg-blue-50 p-4 rounded-lg flex items-center justify-between mt-2 border border-blue-100">
+                                    <div>
+                                        <label className="block text-sm font-semibold text-blue-900 mb-1">Total Hasil Produksi (1 Batch)</label>
+                                        <p className="text-xs text-blue-700">Berapa banyak produk jadi yang dihasilkan?</p>
+                                    </div>
+                                    <div className="flex items-center">
+                                        <input type="number" min="1" value={productionYield} onChange={e => setProductionYield(e.target.value)} className="w-24 p-2 text-lg text-center font-bold border border-gray-300 rounded-l focus:ring-2 focus:ring-blue-500 outline-none" />
+                                        <span className="bg-blue-600 text-white px-4 py-2 rounded-r font-medium">Unit/Pcs</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                            <div className="flex justify-between items-center mb-4 border-b pb-2">
+                                <h2 className="text-lg font-bold text-gray-800">2. Biaya Bahan Baku</h2>
+                                <span className="text-sm font-semibold bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Total: {formatRp(results.totalMaterial)}</span>
+                            </div>
+                            
+                            <div className="overflow-x-auto no-print">
+                                <table className="w-full text-sm text-left">
+                                    <thead className="text-xs text-gray-600 uppercase bg-gray-50 border-b">
+                                        <tr>
+                                            <th className="px-2 py-3 w-1/4">Nama Bahan</th>
+                                            <th className="px-2 py-3">Pembelian (Harga & Jml)</th>
+                                            <th className="px-2 py-3">Pemakaian (Jml & Satuan)</th>
+                                            <th className="px-2 py-3 text-right">Biaya</th>
+                                            <th className="px-2 py-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {materials.map((mat, index) => {
+                                            const cost = calculateMaterialCost(mat.price, mat.buyQty, mat.buyUnit, mat.useQty, mat.useUnit);
+                                            return (
+                                                <tr key={mat.id} className="border-b hover:bg-gray-50">
+                                                    <td className="p-2">
+                                                        <input type="text" placeholder="Cth: Terigu" value={mat.name} onChange={e => updateItem(setMaterials, materials, index, 'name', e.target.value)} className="w-full p-1.5 border rounded text-sm" />
+                                                    </td>
+                                                    <td className="p-2">
+                                                        <div className="flex flex-col gap-1">
+                                                            <input type="number" placeholder="Harga Beli (Rp)" value={mat.price} onChange={e => updateItem(setMaterials, materials, index, 'price', e.target.value)} className="w-full p-1.5 border rounded text-sm" />
+                                                            <div className="flex gap-1">
+                                                                <input type="number" placeholder="Jml" value={mat.buyQty} onChange={e => updateItem(setMaterials, materials, index, 'buyQty', e.target.value)} className="w-1/2 p-1.5 border rounded text-sm" />
+                                                                <select value={mat.buyUnit} onChange={e => updateItem(setMaterials, materials, index, 'buyUnit', e.target.value)} className="w-1/2 p-1.5 border rounded text-sm bg-white">
+                                                                    {allUnits.map(u => <option key={u} value={u}>{u}</option>)}
+                                                                </select>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-2">
+                                                        <div className="flex gap-1 items-end h-full mt-7">
+                                                            <input type="number" placeholder="Pakai" value={mat.useQty} onChange={e => updateItem(setMaterials, materials, index, 'useQty', e.target.value)} className="w-1/2 p-1.5 border rounded text-sm" />
+                                                            <select value={mat.useUnit} onChange={e => updateItem(setMaterials, materials, index, 'useUnit', e.target.value)} className="w-1/2 p-1.5 border rounded text-sm bg-white">
+                                                                {allUnits.map(u => <option key={u} value={u}>{u}</option>)}
+                                                            </select>
+                                                        </div>
+                                                    </td>
+                                                    <td className="p-2 text-right font-medium align-bottom pb-3 text-blue-700">
+                                                        {formatRp(cost)}
+                                                    </td>
+                                                    <td className="p-2 text-center align-bottom pb-3">
+                                                        <button onClick={() => removeItem(setMaterials, materials, mat.id)} className="text-red-500 hover:text-red-700 p-1" title="Hapus Baris">
+                                                            <IconTrash />
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div className="hidden print-only mt-2">
+                                <ul className="text-sm list-disc pl-5">
+                                    {materials.map(m => m.name && (
+                                        <li key={m.id} className="mb-1">
+                                            {m.name} - Pakai: {m.useQty} {m.useUnit} <span className="float-right">{formatRp(calculateMaterialCost(m.price, m.buyQty, m.buyUnit, m.useQty, m.useUnit))}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                            <button onClick={() => addItem(setMaterials, { name: '', price: '', buyQty: 1, buyUnit: 'kg', useQty: '', useUnit: 'g' })} className="no-print mt-3 flex items-center gap-1 text-sm text-blue-600 font-medium hover:text-blue-800">
+                                <IconPlus /> Tambah Bahan Baku
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            {/* Tenaga Kerja */}
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                                <div className="flex justify-between items-center mb-4 border-b pb-2">
+                                    <h2 className="text-base font-bold text-gray-800">Biaya Tenaga Kerja</h2>
+                                    <span className="text-sm font-semibold bg-gray-100 text-gray-700 px-2 py-1 rounded-md">{formatRp(results.totalLabor)}</span>
+                                </div>
+                                <div className="space-y-3">
+                                    {laborCosts.map((item, index) => (
+                                        <div key={item.id} className="flex gap-2 items-start">
+                                            <div className="flex-grow space-y-1">
+                                                <input type="text" placeholder="Nama Pekerjaan" value={item.name} onChange={e => updateItem(setLaborCosts, laborCosts, index, 'name', e.target.value)} className="w-full p-1.5 border rounded text-sm" />
+                                                <input type="number" placeholder="Total Gaji (Rp)" value={item.cost} onChange={e => updateItem(setLaborCosts, laborCosts, index, 'cost', e.target.value)} className="w-full p-1.5 border rounded text-sm" />
+                                            </div>
+                                            <button onClick={() => removeItem(setLaborCosts, laborCosts, item.id)} className="no-print text-red-400 hover:text-red-600 mt-1"><IconTrash /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button onClick={() => addItem(setLaborCosts, { name: '', type: 'variable', cost: '' })} className="no-print mt-3 text-sm text-blue-600 flex items-center gap-1 hover:underline"><IconPlus /> Tambah</button>
+                            </div>
+
+                            {/* Biaya Operasional */}
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                                <div className="flex justify-between items-center mb-4 border-b pb-2">
+                                    <h2 className="text-base font-bold text-gray-800">Biaya Operasional</h2>
+                                    <span className="text-sm font-semibold bg-gray-100 text-gray-700 px-2 py-1 rounded-md">{formatRp(results.totalOp)}</span>
+                                </div>
+                                <div className="space-y-3">
+                                    {operationalCosts.map((item, index) => (
+                                        <div key={item.id} className="flex gap-2 items-start">
+                                            <div className="flex-grow space-y-1">
+                                                <input type="text" placeholder="Nama Biaya" value={item.name} onChange={e => updateItem(setOperationalCosts, operationalCosts, index, 'name', e.target.value)} className="w-full p-1.5 border rounded text-sm" />
+                                                <div className="flex gap-1">
+                                                    <input type="number" placeholder="Nominal (Rp)" value={item.cost} onChange={e => updateItem(setOperationalCosts, operationalCosts, index, 'cost', e.target.value)} className="w-2/3 p-1.5 border rounded text-sm" />
+                                                    <select value={item.type} onChange={e => updateItem(setOperationalCosts, operationalCosts, index, 'type', e.target.value)} className="w-1/3 p-1.5 border rounded text-xs bg-white">
+                                                        <option value="variable">Variabel</option>
+                                                        <option value="fixed">Tetap</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <button onClick={() => removeItem(setOperationalCosts, operationalCosts, item.id)} className="no-print text-red-400 hover:text-red-600 mt-1"><IconTrash /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button onClick={() => addItem(setOperationalCosts, { name: '', type: 'variable', cost: '' })} className="no-print mt-3 text-sm text-blue-600 flex items-center gap-1 hover:underline"><IconPlus /> Tambah</button>
+                            </div>
+
+                            {/* Biaya Kemasan */}
+                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 md:col-span-2">
+                                <div className="flex justify-between items-center mb-4 border-b pb-2">
+                                    <h2 className="text-base font-bold text-gray-800">Biaya Kemasan & Label</h2>
+                                    <span className="text-sm font-semibold bg-gray-100 text-gray-700 px-2 py-1 rounded-md">{formatRp(results.totalPackaging)}</span>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {packagingCosts.map((item, index) => (
+                                        <div key={item.id} className="flex gap-2 items-center">
+                                            <input type="text" placeholder="Nama Kemasan" value={item.name} onChange={e => updateItem(setPackagingCosts, packagingCosts, index, 'name', e.target.value)} className="w-1/2 p-2 border rounded text-sm" />
+                                            <input type="number" placeholder="Total Biaya (Rp)" value={item.cost} onChange={e => updateItem(setPackagingCosts, packagingCosts, index, 'cost', e.target.value)} className="w-1/2 p-2 border rounded text-sm" />
+                                            <button onClick={() => removeItem(setPackagingCosts, packagingCosts, item.id)} className="no-print text-red-400 hover:text-red-600"><IconTrash /></button>
+                                        </div>
+                                    ))}
+                                </div>
+                                <button onClick={() => addItem(setPackagingCosts, { name: '', cost: '' })} className="no-print mt-3 text-sm text-blue-600 flex items-center gap-1 hover:underline"><IconPlus /> Tambah Kemasan</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="w-full lg:w-1/3">
+                        <div className="bg-white rounded-xl shadow-lg border-t-4 border-blue-600 p-6 sticky top-24">
+                            <h2 className="text-xl font-bold text-gray-800 mb-5 text-center">Ringkasan HPP</h2>
+                            
+                            <div className="bg-blue-50 p-4 rounded-lg mb-6 border border-blue-100 text-center">
+                                <p className="text-sm text-blue-800 mb-1 font-medium">HPP (Modal) per Unit / Pcs</p>
+                                <p className="text-3xl font-black text-blue-700 mb-2">{formatRp(results.hppPerUnit)}</p>
+                                <div className="flex justify-between text-xs text-blue-600 border-t border-blue-200 pt-2 mt-2">
+                                    <span>Total Biaya: {formatRp(results.totalCost)}</span>
+                                    <span>Produksi: {productionYield || 1} Unit</span>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 text-sm text-gray-600 mb-6">
+                                <div className="flex justify-between border-b pb-1"><span>Bahan Baku</span> <span className="font-semibold text-gray-800">{formatRp(results.totalMaterial)}</span></div>
+                                <div className="flex justify-between border-b pb-1"><span>Tenaga Kerja</span> <span className="font-semibold text-gray-800">{formatRp(results.totalLabor)}</span></div>
+                                <div className="flex justify-between border-b pb-1"><span>Operasional</span> <span className="font-semibold text-gray-800">{formatRp(results.totalOp)}</span></div>
+                                <div className="flex justify-between border-b pb-1"><span>Kemasan</span> <span className="font-semibold text-gray-800">{formatRp(results.totalPackaging)}</span></div>
+                            </div>
+
+                            <div className="bg-green-50 p-4 rounded-lg mb-6 border border-green-100">
+                                <div className="flex justify-between items-center mb-3">
+                                    <label className="text-sm font-semibold text-green-900">Target Margin Keuntungan</label>
+                                    <div className="flex items-center">
+                                        <input type="number" min="0" value={marginPercentage} onChange={e => setMarginPercentage(e.target.value)} className="w-16 p-1 text-center border rounded border-green-300 text-green-800 font-bold bg-white focus:ring-green-500 outline-none" />
+                                        <span className="ml-1 text-green-800 font-bold">%</span>
+                                    </div>
+                                </div>
+                                <div className="flex justify-between text-sm mb-2 text-green-800">
+                                    <span>Nominal Untung/Unit:</span>
+                                    <span className="font-bold">{formatRp(results.targetMarginAmount)}</span>
+                                </div>
+                                <div className="pt-3 border-t border-green-200">
+                                    <p className="text-xs text-green-700 mb-1">Rekomendasi Harga Jual</p>
+                                    <p className="text-2xl font-black text-green-700">{formatRp(results.recommendedPrice)}</p>
+                                </div>
+                            </div>
+
+                            {results.bepUnits > 0 && (
+                                <div className="bg-orange-50 p-3 rounded-lg mb-6 border border-orange-100 text-sm">
+                                    <p className="text-orange-800 font-semibold mb-1 flex items-center gap-1"><IconCalculator/> Titik Impas (BEP)</p>
+                                    <p className="text-orange-900">Perlu menjual <strong className="text-lg">{results.bepUnits} unit</strong> untuk balik modal tetap.</p>
+                                </div>
+                            )}
+
+                            <div className="mb-6 h-48 w-full">
+                                <HppChart data={results} />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 no-print">
+                                <button onClick={handleSave} className="flex items-center justify-center gap-1 bg-blue-600 hover:bg-blue-700 text-white p-2.5 rounded-lg font-medium transition-colors">
+                                    <IconSave /> Simpan
+                                </button>
+                                <button onClick={() => window.print()} className="flex items-center justify-center gap-1 bg-gray-800 hover:bg-gray-900 text-white p-2.5 rounded-lg font-medium transition-colors">
+                                    <IconPrint /> Cetak
+                                </button>
+                                <button onClick={handleReset} className="col-span-2 flex items-center justify-center gap-1 bg-gray-100 hover:bg-gray-200 text-gray-700 p-2 rounded-lg font-medium transition-colors mt-2 text-sm">
+                                    <IconRefresh /> Reset Form
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        function HppChart({ data }) {
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
+
+            useEffect(() => {
+                if (!chartRef.current) return;
+                if (chartInstance.current) { chartInstance.current.destroy(); }
+                const ctx = chartRef.current.getContext('2d');
+                
+                if (data.totalMaterial === 0 && data.totalLabor === 0 && data.totalOp === 0 && data.totalPackaging === 0) return;
+
+                chartInstance.current = new window.Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Bahan Baku', 'Tenaga Kerja', 'Operasional', 'Kemasan'],
+                        datasets: [{
+                            data: [data.totalMaterial, data.totalLabor, data.totalOp, data.totalPackaging],
+                            backgroundColor: ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'right', labels: { boxWidth: 12, font: { size: 10 } } },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) { label += ': '; }
+                                        if (context.parsed !== null) { label += new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(context.parsed); }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '65%'
+                    }
+                });
+
+                return () => { if (chartInstance.current) chartInstance.current.destroy(); };
+            }, [data]);
+
+            return <canvas ref={chartRef}></canvas>;
+        }
+
+        function HistoryView({ history, onDelete }) {
+            if (history.length === 0) {
+                return (
+                    <div className="bg-white rounded-xl shadow p-12 text-center">
+                        <div className="text-gray-300 mb-4 flex justify-center"><IconHistory /></div>
+                        <h2 className="text-xl font-bold text-gray-700 mb-2">Belum Ada Riwayat</h2>
+                        <p className="text-gray-500">Gunakan kalkulator dan klik 'Simpan' untuk melihat riwayat perhitungan Anda di sini.</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div className="p-6 border-b"><h2 className="text-xl font-bold text-gray-800">Riwayat Perhitungan Produk</h2></div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-sm text-left">
+                            <thead className="bg-gray-50 text-gray-600 font-medium">
+                                <tr>
+                                    <th className="px-6 py-4">Tanggal</th>
+                                    <th className="px-6 py-4">Nama Produk</th>
+                                    <th className="px-6 py-4">Hasil Produksi</th>
+                                    <th className="px-6 py-4 text-right">HPP / Unit</th>
+                                    <th className="px-6 py-4 text-right">Harga Rekomendasi</th>
+                                    <th className="px-6 py-4 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-gray-100">
+                                {history.map(item => (
+                                    <tr key={item.id} className="hover:bg-blue-50/50 transition-colors">
+                                        <td className="px-6 py-4 whitespace-nowrap text-gray-500">{new Date(item.date).toLocaleDateString('id-ID')}</td>
+                                        <td className="px-6 py-4 font-semibold text-gray-800">{item.productName}</td>
+                                        <td className="px-6 py-4">{item.productionYield} Pcs</td>
+                                        <td className="px-6 py-4 text-right font-medium text-blue-700">{formatRp(item.results.hppPerUnit)}</td>
+                                        <td className="px-6 py-4 text-right font-medium text-green-600">{formatRp(item.results.recommendedPrice)}</td>
+                                        <td className="px-6 py-4 text-center">
+                                            <button onClick={() => onDelete(item.id)} className="text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-full transition" title="Hapus">
+                                                <IconTrash />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            );
+        }
+
+        function CompareView({ history }) {
+            const [id1, setId1] = useState('');
+            const [id2, setId2] = useState('');
+
+            const prod1 = history.find(h => h.id === id1);
+            const prod2 = history.find(h => h.id === id2);
+
+            if (history.length < 2) {
+                return (
+                    <div className="bg-white rounded-xl shadow p-12 text-center">
+                        <div className="text-gray-300 mb-4 flex justify-center"><IconCompare /></div>
+                        <h2 className="text-xl font-bold text-gray-700 mb-2">Data Belum Cukup</h2>
+                        <p className="text-gray-500">Anda membutuhkan minimal 2 riwayat produk yang tersimpan untuk menggunakan fitur perbandingan.</p>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="space-y-6">
+                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+                        <h2 className="text-lg font-bold text-gray-800 mb-4">Pilih Produk untuk Dibandingkan</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-blue-700 mb-1">Produk A</label>
+                                <select value={id1} onChange={e => setId1(e.target.value)} className="w-full p-2 border border-blue-200 rounded-lg focus:ring-blue-500 bg-blue-50">
+                                    <option value="">-- Pilih Produk --</option>
+                                    {history.map(h => <option key={h.id} value={h.id} disabled={h.id === id2}>{h.productName} ({new Date(h.date).toLocaleDateString('id-ID')})</option>)}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-emerald-700 mb-1">Produk B</label>
+                                <select value={id2} onChange={e => setId2(e.target.value)} className="w-full p-2 border border-emerald-200 rounded-lg focus:ring-emerald-500 bg-emerald-50">
+                                    <option value="">-- Pilih Produk --</option>
+                                    {history.map(h => <option key={h.id} value={h.id} disabled={h.id === id1}>{h.productName} ({new Date(h.date).toLocaleDateString('id-ID')})</option>)}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {prod1 && prod2 && (
+                        <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            <table className="w-full text-left">
+                                <thead>
+                                    <tr className="bg-gray-800 text-white">
+                                        <th className="p-4 w-1/3">Metrik Perbandingan</th>
+                                        <th className="p-4 w-1/3 bg-blue-600 border-l border-blue-500">{prod1.productName}</th>
+                                        <th className="p-4 w-1/3 bg-emerald-600 border-l border-emerald-500">{prod2.productName}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-gray-200">
+                                    <tr className="hover:bg-gray-50">
+                                        <td className="p-4 font-medium text-gray-700">Hasil Produksi</td>
+                                        <td className="p-4 border-l">{prod1.productionYield} Unit</td>
+                                        <td className="p-4 border-l">{prod2.productionYield} Unit</td>
+                                    </tr>
+                                    <tr className="hover:bg-gray-50 bg-gray-50">
+                                        <td className="p-4 font-bold text-gray-900">HPP (Modal) / Unit</td>
+                                        <td className="p-4 border-l font-bold text-blue-700">{formatRp(prod1.results.hppPerUnit)}</td>
+                                        <td className="p-4 border-l font-bold text-emerald-700">{formatRp(prod2.results.hppPerUnit)}</td>
+                                    </tr>
+                                    <tr className="hover:bg-gray-50 bg-green-50/30">
+                                        <td className="p-4 font-bold text-gray-900">Rekomendasi Harga Jual</td>
+                                        <td className="p-4 border-l font-bold text-green-700">{formatRp(prod1.results.recommendedPrice)}</td>
+                                        <td className="p-4 border-l font-bold text-green-700">{formatRp(prod2.results.recommendedPrice)}</td>
+                                    </tr>
+                                    <tr className="bg-gray-100">
+                                        <td colSpan="3" className="p-3 text-center text-sm font-bold text-gray-600 uppercase tracking-wider">Komposisi Biaya (%)</td>
+                                    </tr>
+                                    {[
+                                        { label: 'Bahan Baku', k1: 'totalMaterial', k2: 'totalCost' },
+                                        { label: 'Tenaga Kerja', k1: 'totalLabor', k2: 'totalCost' },
+                                        { label: 'Operasional', k1: 'totalOp', k2: 'totalCost' },
+                                        { label: 'Kemasan', k1: 'totalPackaging', k2: 'totalCost' }
+                                    ].map(row => {
+                                        const p1 = ((prod1.results[row.k1] / prod1.results[row.k2]) * 100) || 0;
+                                        const p2 = ((prod2.results[row.k1] / prod2.results[row.k2]) * 100) || 0;
+                                        return (
+                                            <tr key={row.label} className="hover:bg-gray-50 text-sm">
+                                                <td className="p-4 font-medium text-gray-600">{row.label}</td>
+                                                <td className="p-4 border-l">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-12">{p1.toFixed(1)}%</span>
+                                                        <div className="w-full bg-gray-200 rounded-full h-1.5"><div className="bg-blue-500 h-1.5 rounded-full" style={{width: `${p1}%`}}></div></div>
+                                                    </div>
+                                                </td>
+                                                <td className="p-4 border-l">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="w-12">{p2.toFixed(1)}%</span>
+                                                        <div className="w-full bg-gray-200 rounded-full h-1.5"><div className="bg-emerald-500 h-1.5 rounded-full" style={{width: `${p2}%`}}></div></div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        function GuideView() {
+            return (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 max-w-4xl mx-auto">
+                    <h2 className="text-2xl font-bold text-blue-800 mb-6 border-b pb-4">Panduan Menghitung HPP untuk Pemula</h2>
+                    <div className="space-y-6 text-gray-700 leading-relaxed">
+                        <section>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2"><span className="bg-blue-100 text-blue-700 w-6 h-6 flex items-center justify-center rounded-full text-sm">1</span> Apa itu HPP?</h3>
+                            <p>HPP (Harga Pokok Produksi) adalah <strong>total biaya modal</strong> yang Anda keluarkan untuk memproduksi satu barang atau jasa.</p>
+                        </section>
+                        <section>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2"><span className="bg-blue-100 text-blue-700 w-6 h-6 flex items-center justify-center rounded-full text-sm">2</span> Cara Mengisi</h3>
+                            <div className="bg-yellow-50 border border-yellow-200 p-4 rounded-lg">
+                                <p className="font-semibold text-yellow-800 mb-2">Tips Konversi Satuan:</p>
+                                <p className="text-sm">Misal beli Terigu 25 kg Rp 250.000, tapi resep butuh 500 gram. Isi Jml Beli: 25 kg, Pakai: 500 g. Kalkulator akan mengonversinya otomatis (Rp 5.000).</p>
+                            </div>
+                        </section>
+                        <section>
+                            <h3 className="text-lg font-bold text-gray-900 mb-2 flex items-center gap-2"><span className="bg-blue-100 text-blue-700 w-6 h-6 flex items-center justify-center rounded-full text-sm">3</span> BEP (Break Even Point)</h3>
+                            <p>Jumlah unit yang harus dijual agar menutupi <strong>Biaya Tetap</strong> (seperti sewa atau gaji pokok).</p>
+                        </section>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
